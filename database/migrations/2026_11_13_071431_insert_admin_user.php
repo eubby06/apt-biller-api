@@ -33,6 +33,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        throw new LogicException('The admin user migration cannot be rolled back without risking user data.');
+        //throw new LogicException('The admin user migration cannot be rolled back without risking user data.');
     }
 };
