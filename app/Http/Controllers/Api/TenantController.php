@@ -13,11 +13,18 @@ class TenantController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $date = Carbon::today();
-
-        $tenants = Tenant::all();
+        if ($request->has('status')) {
+            $tenants = Tenant::where(function ($query) {
+                $query
+                    ->whereDay('move_in_date', now()->day)
+                    ->orWhereDay('move_in_date', now()->addDay()->day)
+                    ->orWhereDay('move_in_date', now()->addDays(2)->day);
+            })->get();
+        } else {
+            $tenants = Tenant::all();
+        }
 
         // Return the array directly (Laravel handles JSON conversion)
         return response()->json([

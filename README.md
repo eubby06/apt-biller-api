@@ -19,6 +19,15 @@ password after the migration runs. If configuration was cached, clear the cache
 with `php artisan config:clear` and rebuild it as needed; the cached
 configuration can contain the bootstrap password.
 
+## Invoice recalculation
+
+Creating or updating an invoice calculates its electricity, water, internet,
+and total amounts using the current tenant details and global rates. When no
+global settings exist, the configured default rates are used. Updating requires
+`prev_date`, `prev_reading`, `curr_date`, `curr_reading`, and `status`; the
+invoice must still have a tenant. Updating a historical invoice replaces its
+stored amounts with the newly calculated values.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

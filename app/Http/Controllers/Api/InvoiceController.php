@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
+use App\Models\Setting;
 use App\Models\Tenant;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -18,15 +19,19 @@ class InvoiceController extends Controller
         $date = Carbon::today();
 
         if ($request->has('tenant_id')) {
-            $invoices = Invoice::where('tenant_id', $request->get('tenant_id'))->with('tenant')->get();
+            $invoices = Invoice::where('tenant_id', $request->get('tenant_id'))->with('tenant');
         } else {
-            $invoices = Invoice::with('tenant')->get();
+            $invoices = Invoice::with('tenant');
+        }
+
+        if ($request->has('status')) {
+            $invoices->where('status', $request->get('status'));
         }
 
         // Return the array directly (Laravel handles JSON conversion)
         return response()->json([
             'success' => true,
-            'data' => $invoices,
+            'data' => $invoices->get(),
         ], 200);
     }
 
@@ -37,13 +42,14 @@ class InvoiceController extends Controller
     {
         $tenant = Tenant::find($request->get('tenant_id'));
 
-        if (!$tenant) {
+        if (! $tenant) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tenant could not be found',
             ], 304);
         }
 
+        // we need this for our previous reading
         $invoice = Invoice::where('tenant_id', $tenant->id)->orderBy('id', 'desc')->first();
 
         $validated = $request->validate([
@@ -52,40 +58,13 @@ class InvoiceController extends Controller
             'prev_reading' => ['required', 'integer', 'min:0'],
             'curr_date' => ['required', 'date', 'after_or_equal:prev_date'],
             'curr_reading' => ['required', 'integer', 'min:0'],
-            'status' => ['required', 'string']
+            'status' => ['required', 'string'],
         ]);
 
-        $prevReading = (int) $request->get('prev_reading');
-        $currReading = (int) $request->get('curr_reading');
-        $readingDifference = $currReading - $prevReading;
-        $rentAmount = (int) $tenant->rent_amount;
-        $electricityAmount = $readingDifference * (int) config('rates.electricity');
-        $waterAmount = (int) $tenant->total_heads * (int) config('rates.water');
-        $status = $request->get('status');
-        $internetAmount = match ($tenant->internet_plan) {
-            'low_speed' => (int) config('rates.internet_lowspeed'),
-            'high_speed' => (int) config('rates.internet_highspeed'),
-            default => throw new \InvalidArgumentException('Invalid internet plan.'),
-        };
-
-        $total = $rentAmount + $electricityAmount + $waterAmount + $internetAmount;
-
-        $invoice = Invoice::create([
+        $validated['prev_date'] = $invoice ? $invoice->curr_date : $validated['prev_date'];
+        $invoice = Invoice::create(array_merge($validated, $this->calculateAmounts($tenant, $validated), [
             'tenant_id' => $tenant->id,
-            'prev_date' => $invoice ? $invoice->curr_date : $request->get('prev_date'),
-            'prev_reading' => $prevReading,
-            'curr_date' => $request->get('curr_date'),
-            'curr_reading' => $currReading,
-            'electricity_rate' => config('rates.electricity'),
-            'electricity_amount' => $electricityAmount,
-            'total_heads' => $tenant->total_heads,
-            'water_price' => config('rates.water'),
-            'water_amount' => $waterAmount,
-            'rent_amount' => $tenant->rent_amount,
-            'internet_amount' => $internetAmount,
-            'total' => $total,
-            'status' => $status
-        ]);
+        ]));
 
         return response()->json([
             'success' => true,
@@ -109,17 +88,60 @@ class InvoiceController extends Controller
      */
     public function update(Request $request, Invoice $invoice)
     {
-        $invoice->prev_date = $request->get('prev_date');
-        $invoice->prev_reading = $request->get('prev_reading');
-        $invoice->curr_date = $request->get('curr_date');
-        $invoice->curr_reading = $request->get('curr_reading');
-        $invoice->status = $request->get('status');
-        $invoice->save();
+        $validated = $request->validate([
+            'prev_date' => ['required', 'date'],
+            'prev_reading' => ['required', 'integer', 'min:0'],
+            'curr_date' => ['required', 'date', 'after_or_equal:prev_date'],
+            'curr_reading' => ['required', 'integer', 'min:0'],
+            'status' => ['required', 'string'],
+        ]);
+
+        $tenant = $invoice->tenant;
+        if (! $tenant) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The invoice tenant could not be found.',
+            ], 422);
+        }
+
+        $invoice->update(array_merge($validated, $this->calculateAmounts($tenant, $validated)));
 
         return response()->json([
             'success' => true,
             'data' => $invoice,
         ], 201);
+    }
+
+    /**
+     * @param  array{prev_reading: int|string, curr_reading: int|string}  $data
+     * @return array<string, int|float|string>
+     */
+    private function calculateAmounts(Tenant $tenant, array $data): array
+    {
+        $settings = Setting::where('tenant_id', 0)->first();
+        $waterRate = $settings?->water_rate ?? config('rates.water');
+        $electricityRate = $settings?->electricity_rate ?? config('rates.electricity');
+        $internetLowspeedRate = $settings?->internet_lowspeed_rate ?? config('rates.internet_lowspeed');
+        $internetHighspeedRate = $settings?->internet_highspeed_rate ?? config('rates.internet_highspeed');
+
+        $electricityAmount = ((int) $data['curr_reading'] - (int) $data['prev_reading']) * (int) $electricityRate;
+        $waterAmount = (int) $tenant->total_heads * (int) $waterRate;
+        $internetAmount = match ($tenant->internet_plan) {
+            'low_speed' => (int) $internetLowspeedRate,
+            'high_speed' => (int) $internetHighspeedRate,
+            default => throw new \InvalidArgumentException('Invalid internet plan.'),
+        };
+
+        return [
+            'electricity_rate' => $electricityRate,
+            'electricity_amount' => $electricityAmount,
+            'total_heads' => $tenant->total_heads,
+            'water_price' => $waterRate,
+            'water_amount' => $waterAmount,
+            'rent_amount' => $tenant->rent_amount,
+            'internet_amount' => $internetAmount,
+            'total' => ((int) round((float) $tenant->rent_amount * 100) + ($electricityAmount + $waterAmount + $internetAmount) * 100) / 100,
+        ];
     }
 
     /**
