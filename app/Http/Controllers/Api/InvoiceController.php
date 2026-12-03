@@ -124,6 +124,12 @@ class InvoiceController extends Controller
         $internetLowspeedRate = $settings?->internet_lowspeed_rate ?? config('rates.internet_lowspeed');
         $internetHighspeedRate = $settings?->internet_highspeed_rate ?? config('rates.internet_highspeed');
 
+        $parkingAmount = 0;
+
+        if ($tenant->has_car) {
+            $parkingAmount = $settings?->parking_rate ? $settings->parking_rate : config('rates.parking');
+        }
+
         $electricityAmount = ((int) $data['curr_reading'] - (int) $data['prev_reading']) * (int) $electricityRate;
         $waterAmount = (int) $tenant->total_heads * (int) $waterRate;
         $internetAmount = match ($tenant->internet_plan) {
@@ -140,7 +146,8 @@ class InvoiceController extends Controller
             'water_amount' => $waterAmount,
             'rent_amount' => $tenant->rent_amount,
             'internet_amount' => $internetAmount,
-            'total' => ((int) round((float) $tenant->rent_amount * 100) + ($electricityAmount + $waterAmount + $internetAmount) * 100) / 100,
+            'parking_amount' => $parkingAmount,
+            'total' => ((int) round((float) $tenant->rent_amount * 100) + ($electricityAmount + $waterAmount + $internetAmount + $parkingAmount) * 100) / 100,
         ];
     }
 

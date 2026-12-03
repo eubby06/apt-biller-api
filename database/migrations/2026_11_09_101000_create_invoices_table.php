@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('invoices', function (Blueprint $table) {
             $table->id();
+            $table->string('invoice_number')->unique();
             $table->foreignId('tenant_id')->nullable()->constrained()->nullOnDelete();
             $table->date('prev_date');
             $table->unsignedBigInteger('prev_reading');
@@ -25,6 +26,7 @@ return new class extends Migration
             $table->decimal('water_amount', 10, 2);
             $table->decimal('rent_amount', 10, 2);
             $table->decimal('internet_amount', 10, 2);
+            $table->decimal('parking_amount', 10, 2);
             $table->decimal('total', 10, 2);
             $table->string('status')->default('pending');
             $table->timestamps();

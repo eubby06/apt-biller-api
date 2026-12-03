@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Model;
     'total_heads',
     'rent_amount',
     'internet_plan',
-    'move_in_date'
+    'move_in_date',
+    'has_car'
 ])]
 class Tenant extends Model
 {

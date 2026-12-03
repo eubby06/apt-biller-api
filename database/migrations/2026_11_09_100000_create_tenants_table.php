@@ -18,6 +18,7 @@ return new class extends Migration
             $table->unsignedInteger('total_heads');
             $table->decimal('rent_amount', 10, 2);
             $table->string('internet_plan');
+            $table->boolean('has_car')->default(false);
             $table->date('move_in_date');
             $table->timestamps();
         });

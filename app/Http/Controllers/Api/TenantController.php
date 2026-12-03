@@ -44,7 +44,8 @@ class TenantController extends Controller
             'total_heads' => ['required', 'integer'],
             'rent_amount' => ['required', 'integer'],
             'internet_plan' => ['required'],
-            'move_in_date' => ['required', 'date']
+            'move_in_date' => ['required', 'date'],
+            'has_car' => ['required', 'boolean']
         ]);
 
         $tenant = Tenant::create($validated);
@@ -74,7 +75,8 @@ class TenantController extends Controller
             'total_heads' => ['required', 'integer'],
             'rent_amount' => ['required', 'integer'],
             'internet_plan' => ['required'],
-            'move_in_date' => ['required', 'date']
+            'move_in_date' => ['required', 'date'],
+            'has_car' => ['required', 'boolean']
         ]);
 
         $tenant->update($validated);
