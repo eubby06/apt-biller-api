@@ -1,5 +1,5 @@
 {
-    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "$schema": "https://vercel.sh",
     "buildCommand": "",
     "outputDirectory": "public",
     "functions": {
@@ -12,7 +12,7 @@
             "src": "/api/(.*)",
             "methods": ["OPTIONS"],
             "headers": {
-                "Access-Control-Allow-Origin": "https://vercel.app",
+                "Access-Control-Allow-Origin": "https://apt-biller.vercel.app",
                 "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
                 "Access-Control-Allow-Headers": "X-Requested-With, Content-Type, Accept, Authorization, X-XSRF-TOKEN",
                 "Access-Control-Allow-Credentials": "true"
@@ -22,7 +22,7 @@
         {
             "src": "/(.*)",
             "headers": {
-                "Access-Control-Allow-Origin": "https://vercel.app",
+                "Access-Control-Allow-Origin": "https://apt-biller.vercel.app",
                 "Access-Control-Allow-Credentials": "true"
             },
             "dest": "/api/index.php",
