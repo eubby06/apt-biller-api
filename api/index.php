@@ -16,10 +16,11 @@ foreach ($dirs as $dir) {
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
 $path = parse_url($uri, PHP_URL_PATH);
 
-// Vercel's api/index.php runtime strips the leading /api prefix from incoming requests.
-// Restore it for every path except root (/) and health check (/up).
 if ($path !== '/' && $path !== '/up' && !str_starts_with($path, '/api/')) {
-    $_SERVER['REQUEST_URI'] = '/api' . ($uri === '' ? '/' : $uri);
+    $newUri = '/api' . ($uri === '' ? '/' : $uri);
+    $_SERVER['REQUEST_URI'] = $newUri;
+    $_SERVER['PATH_INFO'] = '/api' . $path;
+    $_SERVER['ORIG_PATH_INFO'] = '/api' . $path;
 }
 
 require __DIR__ . '/../public/index.php';
