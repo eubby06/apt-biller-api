@@ -25,8 +25,7 @@
                 "Access-Control-Allow-Origin": "https://apt-biller.vercel.app",
                 "Access-Control-Allow-Credentials": "true"
             },
-            "dest": "/api/index.php",
-            "continue": true
+            "dest": "/api/index.php"
         }
     ],
     "env": {
