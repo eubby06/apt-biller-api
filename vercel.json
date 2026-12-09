@@ -9,8 +9,24 @@
     },
     "routes": [
         {
+            "src": "/api/(.*)",
+            "methods": ["OPTIONS"],
+            "headers": {
+                "Access-Control-Allow-Origin": "https://vercel.app",
+                "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+                "Access-Control-Allow-Headers": "X-Requested-With, Content-Type, Accept, Authorization, X-XSRF-TOKEN",
+                "Access-Control-Allow-Credentials": "true"
+            },
+            "status": 204
+        },
+        {
             "src": "/(.*)",
-            "dest": "/api/index.php"
+            "headers": {
+                "Access-Control-Allow-Origin": "https://vercel.app",
+                "Access-Control-Allow-Credentials": "true"
+            },
+            "dest": "/api/index.php",
+            "continue": true
         }
     ],
     "env": {
