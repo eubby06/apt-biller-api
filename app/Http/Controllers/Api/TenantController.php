@@ -15,12 +15,12 @@ class TenantController extends Controller
      */
     public function index(Request $request)
     {
-        if ($request->has('status')) {
+        if ($request->has('status') && $request->get('status') == 'due_soon') {
             $tenants = Tenant::where(function ($query) {
                 $query
                     ->whereDay('move_in_date', now()->day)
-                    ->orWhereDay('move_in_date', now()->addDay()->day)
-                    ->orWhereDay('move_in_date', now()->addDays(2)->day);
+                    ->orWhereDay('move_in_date', now()->subDays(1)->day)
+                    ->orWhereDay('move_in_date', now()->subDays(2)->day);
             })->get();
         } else {
             $tenants = Tenant::all();
