@@ -133,6 +133,7 @@ class InvoiceController extends Controller
         $electricityAmount = ((int) $data['curr_reading'] - (int) $data['prev_reading']) * (int) $electricityRate;
         $waterAmount = (int) $tenant->total_heads * (int) $waterRate;
         $internetAmount = match ($tenant->internet_plan) {
+            'no_plan' => 0,
             'low_speed' => (int) $internetLowspeedRate,
             'high_speed' => (int) $internetHighspeedRate,
             default => throw new \InvalidArgumentException('Invalid internet plan.'),
