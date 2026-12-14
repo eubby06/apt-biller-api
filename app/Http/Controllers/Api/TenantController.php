@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -16,11 +15,21 @@ class TenantController extends Controller
     public function index(Request $request)
     {
         if ($request->has('status') && $request->get('status') == 'due_soon') {
-            $tenants = Tenant::where(function ($query) {
-                $query
-                    ->whereDay('move_in_date', now()->day)
-                    ->orWhereDay('move_in_date', now()->subDays(1)->day)
-                    ->orWhereDay('move_in_date', now()->subDays(2)->day);
+            $oneMonthAgo = now()->subMonthNoOverflow();
+            $dueDates = [
+                $oneMonthAgo,
+                $oneMonthAgo->copy()->addDay(),
+                $oneMonthAgo->copy()->addDays(2),
+            ];
+
+            $tenants = Tenant::where(function ($query) use ($dueDates) {
+                foreach ($dueDates as $dueDate) {
+                    $query->orWhere(function ($query) use ($dueDate) {
+                        $query
+                            ->whereMonth('move_in_date', $dueDate->month)
+                            ->whereDay('move_in_date', $dueDate->day);
+                    });
+                }
             })->get();
         } else {
             $tenants = Tenant::all();
