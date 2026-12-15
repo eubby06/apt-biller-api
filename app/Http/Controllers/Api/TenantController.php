@@ -30,7 +30,9 @@ class TenantController extends Controller
                             ->whereDay('move_in_date', $dueDate->day);
                     });
                 }
-            })->get();
+            })
+            ->with('lastInvoice')
+            ->get();
         } else {
             $tenants = Tenant::all();
         }

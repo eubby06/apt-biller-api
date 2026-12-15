@@ -54,6 +54,7 @@ class InvoiceController extends Controller
 
         $validated = $request->validate([
             'tenant_id' => ['required', 'integer'],
+            'billing_month' => ['required', 'string'],
             'prev_date' => ['required', 'date'],
             'prev_reading' => ['required', 'integer', 'min:0'],
             'curr_date' => ['required', 'date', 'after_or_equal:prev_date'],
@@ -89,6 +90,7 @@ class InvoiceController extends Controller
     public function update(Request $request, Invoice $invoice)
     {
         $validated = $request->validate([
+            'billing_month' => ['required', 'string'],
             'prev_date' => ['required', 'date'],
             'prev_reading' => ['required', 'integer', 'min:0'],
             'curr_date' => ['required', 'date', 'after_or_equal:prev_date'],

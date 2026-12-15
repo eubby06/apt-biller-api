@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 #[Fillable([
     'invoice_number',
+    'billing_month',
     'tenant_id',
     'prev_date',
     'prev_reading',
