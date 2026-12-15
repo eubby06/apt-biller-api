@@ -17,6 +17,10 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $date = Carbon::today();
+        $validated = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+        $perPage = (int) ($validated['per_page'] ?? 15);
 
         if ($request->has('tenant_id')) {
             $invoices = Invoice::where('tenant_id', $request->get('tenant_id'))->with('tenant');
@@ -28,10 +32,27 @@ class InvoiceController extends Controller
             $invoices->where('status', $request->get('status'));
         }
 
+        $invoices = $invoices
+            ->orderBy('id')
+            ->paginate($perPage)
+            ->appends($request->except('page'));
+
         // Return the array directly (Laravel handles JSON conversion)
         return response()->json([
             'success' => true,
-            'data' => $invoices->get(),
+            'data' => $invoices->items(),
+            'meta' => [
+                'current_page' => $invoices->currentPage(),
+                'per_page' => $invoices->perPage(),
+                'total' => $invoices->total(),
+                'last_page' => $invoices->lastPage(),
+            ],
+            'links' => [
+                'first' => $invoices->url(1),
+                'last' => $invoices->url($invoices->lastPage()),
+                'prev' => $invoices->previousPageUrl(),
+                'next' => $invoices->nextPageUrl(),
+            ],
         ], 200);
     }
 

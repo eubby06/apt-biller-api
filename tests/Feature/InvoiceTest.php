@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class InvoiceTest extends TestCase
@@ -62,5 +64,46 @@ class InvoiceTest extends TestCase
             ]);
 
         $this->assertDatabaseCount('invoices', 0);
+    }
+
+    public function test_it_paginates_filtered_invoices(): void
+    {
+        $this->actingAs(User::where('email', 'admin@gmail.com')->firstOrFail());
+
+        foreach ([
+            ['INV-202612-001', 1, 'pending'],
+            ['INV-202612-002', 1, 'pending'],
+            ['INV-202612-003', 2, 'paid'],
+        ] as [$invoiceNumber, $tenantId, $status]) {
+            DB::table('invoices')->insert([
+                'invoice_number' => $invoiceNumber,
+                'tenant_id' => $tenantId,
+                'prev_date' => '2026-01-01',
+                'prev_reading' => 100,
+                'curr_date' => '2026-02-01',
+                'curr_reading' => 110,
+                'total_heads' => 1,
+                'water_price' => 100,
+                'water_amount' => 100,
+                'rent_amount' => 1000,
+                'internet_amount' => 100,
+                'parking_amount' => 0,
+                'total' => 1200,
+                'status' => $status,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->getJson('/api/invoices?tenant_id=1&status=pending&per_page=1&page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.invoice_number', 'INV-202612-002')
+            ->assertJsonPath('data.0.tenant.id', 1)
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.per_page', 1)
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('links.next', null);
     }
 }
