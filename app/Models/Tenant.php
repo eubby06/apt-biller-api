@@ -36,20 +36,16 @@ class Tenant extends Model
         return $this->hasOne(Invoice::class)->latestOfMany();
     }
 
-    /**
-     * Check if the last invoice was created in the same year & month as move_in_date.
-     */
     protected function isInvoiceCreated(): Attribute
     {
-    return Attribute::get(function (): bool {
-        if (! $this->lastInvoice?->billing_month || ! $this->move_in_date) {
-            return false;
-        }
+        return Attribute::get(function (): bool {
+            $billingMonth = now('Asia/Manila')->format('Y-m');
 
-        return strcasecmp(
-            trim($this->lastInvoice->billing_month),
-            now('Asia/Manila')->format('F')
-        ) === 0;
-    });
+            if ($this->relationLoaded('invoices')) {
+                return $this->invoices->contains('billing_month', $billingMonth);
+            }
+
+            return $this->invoices()->where('billing_month', $billingMonth)->exists();
+        });
     }
 }

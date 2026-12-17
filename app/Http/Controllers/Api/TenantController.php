@@ -15,24 +15,42 @@ class TenantController extends Controller
     public function index(Request $request)
     {
         if ($request->has('status') && $request->get('status') == 'due_soon') {
-            $oneMonthAgo = now()->subMonthNoOverflow();
-            $dueDates = [
-                $oneMonthAgo,
-                $oneMonthAgo->copy()->addDay(),
-                $oneMonthAgo->copy()->addDays(2),
-            ];
+            $reminderEnd = now()->startOfDay()->addDays(2);
+            $tenants = Tenant::whereDate('move_in_date', '<=', $reminderEnd)
+                ->with(['invoices:id,tenant_id,invoice_number,billing_month', 'lastInvoice'])
+                ->get()
+                ->filter(fn (Tenant $tenant) => $tenant->move_in_date->copy()->addMonthNoOverflow()->startOfDay()->lte($reminderEnd));
 
-            $tenants = Tenant::where(function ($query) use ($dueDates) {
-                foreach ($dueDates as $dueDate) {
-                    $query->orWhere(function ($query) use ($dueDate) {
-                        $query
-                            ->whereMonth('move_in_date', $dueDate->month)
-                            ->whereDay('move_in_date', $dueDate->day);
-                    });
+            $invalidInvoices = $tenants->flatMap(fn (Tenant $tenant) => $tenant->invoices)
+                ->filter(fn ($invoice) => ! is_string($invoice->billing_month)
+                    || ! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D', $invoice->billing_month))
+                ->pluck('invoice_number')
+                ->values();
+
+            if ($invalidInvoices->isNotEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Correct the billing month of these invoices to YYYY-MM before listing due tenants.',
+                    'invoice_numbers' => $invalidInvoices,
+                ], 422);
+            }
+
+            $tenants = $tenants->filter(function (Tenant $tenant) use ($reminderEnd) {
+                $billingMonth = $tenant->move_in_date->copy()->startOfMonth()->addMonth();
+                $invoicedMonths = $tenant->invoices->pluck('billing_month')->flip();
+
+                while ($billingMonth->lte($reminderEnd)) {
+                    $dueDate = $billingMonth->copy()->day(min($tenant->move_in_date->day, $billingMonth->daysInMonth));
+
+                    if ($dueDate->lte($reminderEnd) && ! $invoicedMonths->has($billingMonth->format('Y-m'))) {
+                        return true;
+                    }
+
+                    $billingMonth->addMonth();
                 }
-            })
-            ->with('lastInvoice')
-            ->get();
+
+                return false;
+            })->each->makeHidden('invoices')->values();
         } else {
             $tenants = Tenant::all();
         }

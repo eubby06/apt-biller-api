@@ -28,6 +28,12 @@ global settings exist, the configured default rates are used. Updating requires
 invoice must still have a tenant. Updating a historical invoice replaces its
 stored amounts with the newly calculated values.
 
+Invoice creation and updates require `billing_month` in `YYYY-MM` format.
+Existing invoice billing months are not converted automatically and must be
+corrected manually. The tenant `due_soon` filter returns tenants with any
+uninvoiced monthly period due by two days from now. It returns a 422 response
+listing invoice numbers when existing billing months need correction.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

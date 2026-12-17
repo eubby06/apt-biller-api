@@ -106,4 +106,43 @@ class InvoiceTest extends TestCase
             ->assertJsonPath('meta.last_page', 2)
             ->assertJsonPath('links.next', null);
     }
+
+    public function test_it_requires_year_and_month_for_invoice_creation_and_updates(): void
+    {
+        $this->actingAs(User::where('email', 'admin@gmail.com')->firstOrFail());
+        $input = [
+            'tenant_id' => 1,
+            'billing_month' => 'November',
+            'prev_date' => '2026-10-01',
+            'prev_reading' => 100,
+            'curr_date' => '2026-11-01',
+            'curr_reading' => 110,
+            'status' => 'pending',
+        ];
+
+        $this->postJson('/api/invoices', $input)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['billing_month']);
+
+        $input['billing_month'] = '2026-11';
+        $invoiceNumber = $this->postJson('/api/invoices', $input)
+            ->assertCreated()
+            ->assertJsonPath('data.billing_month', '2026-11')
+            ->json('data.invoice_number');
+
+        $input['billing_month'] = '2026-13';
+        $this->putJson("/api/invoices/{$invoiceNumber}", $input)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['billing_month']);
+
+        $input['billing_month'] = '2026-12';
+        $this->putJson("/api/invoices/{$invoiceNumber}", $input)
+            ->assertCreated()
+            ->assertJsonPath('data.billing_month', '2026-12');
+
+        $this->assertDatabaseHas('invoices', [
+            'invoice_number' => $invoiceNumber,
+            'billing_month' => '2026-12',
+        ]);
+    }
 }

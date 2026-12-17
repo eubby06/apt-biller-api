@@ -28,11 +28,25 @@ class InvoiceController extends Controller
             $invoices = Invoice::with('tenant');
         }
 
-        if ($request->has('status')) {
-            $invoices->where('status', $request->get('status'));
-        }
-
-        $invoices = $invoices
+        $invoices = $invoices->when($request->filled('status'), function ($query) use ($request) {
+                $query->where('status', $request->string('status'));
+            })
+            ->when($request->filled('tenant_name'), function ($query) use ($request) {
+                $search = $request->string('tenant_name');
+                $query->whereHas('tenant', function ($q) use ($search) {
+                    $q->where('first_name', 'like', "%{$search}%")
+                      ->orWhere('last_name', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->filled('min_amount'), function ($query) use ($request) {
+                $query->where('total_amount', '>=', $request->float('min_amount'));
+            })
+            ->when($request->filled('due_before'), function ($query) use ($request) {
+                $query->whereDate('due_date', '<=', $request->string('due_before'));
+            })
+            ->when($request->filled('due_after'), function ($query) use ($request) {
+                $query->whereDate('due_date', '>=', $request->string('due_after'));
+            })
             ->orderBy('id')
             ->paginate($perPage)
             ->appends($request->except('page'));
@@ -75,7 +89,7 @@ class InvoiceController extends Controller
 
         $validated = $request->validate([
             'tenant_id' => ['required', 'integer'],
-            'billing_month' => ['required', 'string'],
+            'billing_month' => ['required', 'date_format:Y-m'],
             'prev_date' => ['required', 'date'],
             'prev_reading' => ['required', 'integer', 'min:0'],
             'curr_date' => ['required', 'date', 'after_or_equal:prev_date'],
@@ -111,7 +125,7 @@ class InvoiceController extends Controller
     public function update(Request $request, Invoice $invoice)
     {
         $validated = $request->validate([
-            'billing_month' => ['required', 'string'],
+            'billing_month' => ['required', 'date_format:Y-m'],
             'prev_date' => ['required', 'date'],
             'prev_reading' => ['required', 'integer', 'min:0'],
             'curr_date' => ['required', 'date', 'after_or_equal:prev_date'],
