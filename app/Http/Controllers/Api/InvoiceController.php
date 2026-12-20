@@ -47,6 +47,9 @@ class InvoiceController extends Controller
             ->when($request->filled('due_after'), function ($query) use ($request) {
                 $query->whereDate('due_date', '>=', $request->string('due_after'));
             })
+                        ->when($request->filled('billing_month'), function ($query) use ($request) {
+                $query->where('billing_month', $request->string('billing_month'));
+            })
             ->orderBy('id')
             ->paginate($perPage)
             ->appends($request->except('page'));
