@@ -2,10 +2,10 @@
 
 namespace App\Mail;
 
+use App\Models\Tenant;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -14,14 +14,13 @@ class InvoiceDueReminderMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(
-        public Invoice $invoice
-    ) {}
+    /** @param  Collection<int, Tenant>  $tenants */
+    public function __construct(public Collection $tenants) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Invoice Reminder: {$this->invoice->invoice_number} is Due Today",
+            subject: 'Reminder: invoices need to be created',
         );
     }
 

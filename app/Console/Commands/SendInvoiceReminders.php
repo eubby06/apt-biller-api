@@ -2,42 +2,47 @@
 
 namespace App\Console\Commands;
 
+use App\DueSoonTenants;
+use App\InvalidBillingMonths;
+use App\Mail\InvoiceDueReminderMail;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use App\Mail\InvoiceDueReminderMail;
-use App\Models\Invoice;
+use Illuminate\Support\Facades\Mail;
 
 #[Signature('invoices:send-reminders')]
-#[Description('Send email reminders for due and overdue invoices')]
+#[Description('Remind the administrator to create due and overdue invoices')]
 class SendInvoiceReminders extends Command
 {
     /**
      * Execute the console command.
      */
-    public function handle(): int
+    public function handle(DueSoonTenants $dueSoonTenants): int
     {
-        $today = now('Asia/Manila')->toDateString();
+        $address = config('mail.invoice_reminder_address');
+        if (! is_string($address) || ! filter_var($address, FILTER_VALIDATE_EMAIL)) {
+            $this->error('Set INVOICE_REMINDER_ADDRESS to a valid administrator email address.');
 
-        // Fetch pending invoices due today (adjust column names to match your schema)
-        $invoices = Invoice::with('tenant')
-            ->where('status', 'pending')
-            ->whereDate('due_date', $today)
-            ->get();
+            return self::FAILURE;
+        }
 
-        if ($invoices->isEmpty()) {
-            $this->info('No due invoices found for today.');
+        try {
+            $tenants = $dueSoonTenants->get();
+        } catch (InvalidBillingMonths $exception) {
+            $this->error($exception->getMessage());
+            $this->error('Invoices: '.implode(', ', $exception->invoiceNumbers));
+
+            return self::FAILURE;
+        }
+
+        if ($tenants->isEmpty()) {
+            $this->info('No tenants need invoices.');
+
             return self::SUCCESS;
         }
 
-        foreach ($invoices as $invoice) {
-            if (! $invoice->tenant?->email) {
-                continue;
-            }
-
-            Mail::to($invoice->tenant->email)->send(new InvoiceDueReminderMail($invoice));
-            $this->info("Reminder sent for {$invoice->invoice_number} to {$invoice->tenant->email}");
-        }
+        Mail::to($address)->send(new InvoiceDueReminderMail($tenants));
+        $this->info('Invoice reminder sent to the administrator.');
 
         return self::SUCCESS;
     }
