@@ -41,5 +41,11 @@
         "CACHE_STORE": "array",
         "LOG_CHANNEL": "stderr",
         "SESSION_DRIVER": "array"
-    }
+    },
+    "crons": [
+        {
+            "path": "/api/cron",
+            "schedule": "0 0 * * *"
+        }
+    ]
 }

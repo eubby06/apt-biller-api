@@ -34,6 +34,11 @@ corrected manually. The tenant `due_soon` filter returns tenants with any
 uninvoiced monthly period due by two days from now. It returns a 422 response
 listing invoice numbers when existing billing months need correction.
 
+Set `INVOICE_REMINDER_ADDRESS` to the administrator's email and configure a
+mail transport to receive the scheduled `invoices:send-reminders` summary.
+The command fails without sending mail if a billing month needs correction or
+the administrator address is missing or invalid.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

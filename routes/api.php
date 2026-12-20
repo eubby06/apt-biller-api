@@ -37,3 +37,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/tenants/{tenant}', [TenantController::class, 'destroy']);
     Route::post('/tenants', [TenantController::class, 'store']);
 });
+
+Route::get('/cron', function (Request $request) {
+    $secret = config('services.vercel.cron_secret');
+
+    if (!$secret || $request->bearerToken() !== $secret) {
+        abort(401, 'Unauthorized');
+    }
+
+    Artisan::call('schedule:run');
+
+    return response()->json([
+        'status' => 'ok',
+        'output' => Artisan::output(),
+    ]);
+});

@@ -16,6 +16,8 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    'invoice_reminder_address' => env('INVOICE_REMINDER_ADDRESS'),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations
