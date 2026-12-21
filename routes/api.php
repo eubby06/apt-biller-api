@@ -45,8 +45,8 @@ Route::get('/cron', function (Request $request) {
         abort(401, 'Unauthorized');
     }
 
-    //Artisan::call('schedule:run');
-    Artisan::call('invoices:send-reminders');
+    Artisan::call('schedule:run');
+    //Artisan::call('invoices:send-reminders');
 
     return response()->json([
         'status' => 'ok',
