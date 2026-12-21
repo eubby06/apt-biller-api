@@ -39,7 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::get('/cron', function (Request $request) {
-    $secret = config('services.vercel.cron_secret');
+    $secret = config('services.cron_secret');
 
     if (!$secret || $request->bearerToken() !== $secret) {
         abort(401, 'Unauthorized');
