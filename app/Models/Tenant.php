@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'name',
@@ -15,7 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'rent_amount',
     'internet_plan',
     'move_in_date',
-    'has_car'
+    'has_car',
+    'avatar'
 ])]
 class Tenant extends Model
 {
@@ -23,13 +25,19 @@ class Tenant extends Model
         'move_in_date' => 'date',
     ];
 
+    protected $appends = ['avatar_url', 'is_invoice_created'];
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        return $this->avatar
+            ? asset('storage/' . $this->avatar)
+            : null;
+    }
+
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
     }
-
-    // Automatically include this boolean in your JSON response (optional)
-    protected $appends = ['is_invoice_created'];
 
     public function lastInvoice(): HasOne
     {

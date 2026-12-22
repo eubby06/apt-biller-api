@@ -36,6 +36,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/tenants/{tenant}', [TenantController::class, 'update']);
     Route::delete('/tenants/{tenant}', [TenantController::class, 'destroy']);
     Route::post('/tenants', [TenantController::class, 'store']);
+
+    Route::post('tenants/{tenant}/avatar', [TenantController::class, 'updateAvatar'])
+        ->name('tenants.avatar');
 });
 
 Route::get('/cron', function (Request $request) {
