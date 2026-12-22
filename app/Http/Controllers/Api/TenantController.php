@@ -8,6 +8,7 @@ use App\InvalidBillingMonths;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 
 class TenantController extends Controller
 {
@@ -100,6 +101,26 @@ class TenantController extends Controller
         return response()->json([
             'success' => true,
             'data' => ['id' => $id],
+        ]);
+    }
+
+    public function updateAvatar(Request $request, Tenant $tenant)
+    {
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'], // max 2MB
+        ]);
+
+        if ($tenant->avatar && Storage::disk('public')->exists($tenant->avatar)) {
+            Storage::disk('public')->delete($tenant->avatar);
+        }
+
+        $path = $request->file('avatar')->store('avatars', 'public');
+
+        $tenant->update(['avatar' => $path]);
+
+        return response()->json([
+            'message' => 'Avatar updated.',
+            'avatar_url' => $tenant->avatar_url,
         ]);
     }
 }
