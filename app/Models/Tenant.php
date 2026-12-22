@@ -48,4 +48,11 @@ class Tenant extends Model
             return $this->invoices()->where('billing_month', $billingMonth)->exists();
         });
     }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Tenant $tenant): void {
+            $tenant->invoices()->delete();
+        });
+    }
 }
