@@ -110,11 +110,13 @@ class TenantController extends Controller
             'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'], // max 2MB
         ]);
 
-        if ($tenant->avatar && Storage::disk('public')->exists($tenant->avatar)) {
-            Storage::disk('public')->delete($tenant->avatar);
+        $disk = config('filesystems.default');
+
+        if ($tenant->avatar && Storage::disk($disk)->exists($tenant->avatar)) {
+            Storage::disk($disk)->delete($tenant->avatar);
         }
 
-        $path = $request->file('avatar')->store('avatars', 'public');
+        $path = $request->file('avatar')->store('avatars', $disk);
 
         $tenant->update(['avatar' => $path]);
 
