@@ -29,9 +29,11 @@ class Tenant extends Model
 
     public function getAvatarUrlAttribute(): ?string
     {
-        return $this->avatar
-            ? asset('storage/' . $this->avatar)
-            : null;
+        return Attribute::make(
+            get: fn () => $this->avatar
+                ? Storage::disk(config('filesystems.default'))->url($this->avatar)
+                : null,
+        );
     }
 
     public function invoices(): HasMany
