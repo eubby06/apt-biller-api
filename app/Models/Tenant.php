@@ -27,13 +27,20 @@ class Tenant extends Model
 
     protected $appends = ['avatar_url', 'is_invoice_created'];
 
-    public function getAvatarUrlAttribute(): ?string
+    protected function avatarUrl(): Attribute
     {
-        return Attribute::make(
-            get: fn () => $this->avatar
-                ? Storage::disk(config('filesystems.default'))->url($this->avatar)
-                : null,
-        );
+        return Attribute::get(function (): ?string {
+            if (! $this->avatar) {
+                return null;
+            }
+
+            // If already a full URL (e.g., R2/S3 public URL), return as-is
+            if (str_starts_with($this->avatar, 'http')) {
+                return $this->avatar;
+            }
+
+            return Storage::url($this->avatar);
+        });
     }
 
     public function invoices(): HasMany
