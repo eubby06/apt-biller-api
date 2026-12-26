@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\TenantController;
 use App\Http\Controllers\Api\SettingsController;
+use App\Http\Controllers\Api\ApartmentsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    Route::get('/apartments', [ApartmentsController::class, 'index']);
     Route::get('/settings', [SettingsController::class, 'index']);
     Route::get('/settings/{id}', [SettingsController::class, 'show']);
     Route::post('/settings', [SettingsController::class, 'store']);

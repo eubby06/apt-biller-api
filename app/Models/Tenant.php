@@ -39,7 +39,7 @@ class Tenant extends Model
                 return $this->avatar;
             }
 
-            return Storage::url($this->avatar);
+           return url(Storage::url($this->avatar));
         });
     }
 
